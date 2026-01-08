@@ -1,0 +1,2347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoVolt Engineering - Chargeur AC/DC Écologique</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-green: #2ECC71;
+            --tech-blue: #3498DB;
+            --neutral-gray: #34495E;
+            --light-gray: #ECF0F1;
+            --dark-bg: #1A1A1A;
+            --white: #FFFFFF;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1A1A1A 0%, #2C3E50 100%);
+            color: var(--white);
+            overflow-x: hidden;
+        }
+
+        nav {
+            background: rgba(26, 26, 26, 0.95);
+            padding: 1rem 2rem;
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid var(--primary-green);
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo {
+            width: 50px;
+            height: 50px;
+            background: white;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 5px;
+        }
+
+        .logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-green);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--white);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            color: var(--primary-green);
+            background: rgba(46, 204, 113, 0.1);
+        }
+
+        .hero {
+            margin-top: 80px;
+            padding: 3rem 2rem 1rem;
+            text-align: center;
+            max-width: 1400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .hero h1 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, var(--primary-green), var(--tech-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            color: var(--light-gray);
+            max-width: 800px;
+            margin: 0 auto 2rem;
+            line-height: 1.6;
+        }
+
+        .viewer-container {
+            max-width: 1000px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        #canvas-container, #canvas-container-60w {
+            width: 100%;
+            height: 480px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 15px;
+            border: 2px solid rgba(46, 204, 113, 0.3);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            border: 2px solid var(--primary-green);
+            background: rgba(46, 204, 113, 0.1);
+            color: var(--white);
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn:hover {
+            background: var(--primary-green);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(46, 204, 113, 0.4);
+        }
+
+        .btn.active {
+            background: var(--primary-green);
+            box-shadow: 0 5px 20px rgba(46, 204, 113, 0.4);
+        }
+
+        .info-panel {
+            position: fixed;
+            right: -400px;
+            top: 100px;
+            width: 380px;
+            background: rgba(26, 26, 26, 0.98);
+            border: 2px solid var(--primary-green);
+            border-radius: 15px;
+            padding: 2rem;
+            transition: right 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            z-index: 999;
+            max-height: 80vh;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+        }
+
+        .info-panel.show {
+            right: 20px;
+        }
+
+        .info-panel h3 {
+            color: var(--primary-green);
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+            border-bottom: 2px solid var(--primary-green);
+            padding-bottom: 0.5rem;
+        }
+
+        .info-panel h4 {
+            color: var(--tech-blue);
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .info-panel p {
+            color: var(--light-gray);
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+
+        .info-panel ul {
+            color: var(--light-gray);
+            margin-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .info-panel ul li {
+            margin-bottom: 0.5rem;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            color: var(--white);
+            font-size: 1.5rem;
+            cursor: pointer;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: rotate(90deg);
+        }
+
+        .features {
+            max-width: 1400px;
+            margin: 4rem auto;
+            padding: 0 2rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+        }
+
+        .feature-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2rem;
+            border-radius: 15px;
+            border: 2px solid rgba(46, 204, 113, 0.3);
+            transition: all 0.3s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary-green);
+            box-shadow: 0 10px 30px rgba(46, 204, 113, 0.2);
+        }
+
+        .feature-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .feature-card h3 {
+            color: var(--primary-green);
+            margin-bottom: 1rem;
+        }
+
+        .feature-card p {
+            color: var(--light-gray);
+            line-height: 1.6;
+        }
+
+        .page-section {
+            display: none;
+            max-width: 1400px;
+            margin: 100px auto 2rem;
+            padding: 0 2rem;
+        }
+
+        .page-section.active {
+            display: block;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .section-header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            color: var(--primary-green);
+        }
+
+        .section-header p {
+            font-size: 1.1rem;
+            color: var(--light-gray);
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        #tooltip {
+            position: absolute;
+            background: rgba(26, 26, 26, 0.95);
+            color: white;
+            padding: 0.8rem 1.2rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 1001;
+            border: 2px solid var(--primary-green);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            max-width: 250px;
+            line-height: 1.4;
+        }
+
+        #tooltip.show {
+            opacity: 1;
+        }
+
+        .customize-panel {
+            position: fixed;
+            left: -350px;
+            top: 100px;
+            width: 320px;
+            background: rgba(26, 26, 26, 0.98);
+            border: 2px solid var(--primary-green);
+            border-radius: 15px;
+            padding: 2rem;
+            transition: left 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            z-index: 999;
+            backdrop-filter: blur(10px);
+        }
+
+        .customize-panel.show {
+            left: 20px;
+        }
+
+        .customize-panel h3 {
+            color: var(--primary-green);
+            margin-bottom: 1.5rem;
+            font-size: 1.3rem;
+            border-bottom: 2px solid var(--primary-green);
+            padding-bottom: 0.5rem;
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.8rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .color-option {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 10px;
+            border: 3px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 20px rgba(255, 255, 255, 0.3);
+        }
+
+        .color-option.active {
+            border-color: var(--primary-green);
+            box-shadow: 0 0 20px rgba(46, 204, 113, 0.6);
+        }
+
+        .color-option::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 1.5rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .color-option.active::after {
+            opacity: 1;
+        }
+
+        .color-label {
+            color: var(--light-gray);
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        @media (max-width: 768px) {
+            #canvas-container, #canvas-container-60w {
+                height: 350px;
+            }
+            
+            .info-panel {
+                width: 90%;
+                right: -100%;
+            }
+            
+            .info-panel.show {
+                right: 5%;
+            }
+
+            .customize-panel {
+                width: 90%;
+                left: -100%;
+            }
+            
+            .customize-panel.show {
+                left: 5%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="nav-container">
+            <div class="logo-container">
+                <div class="logo">
+                    <img src="logo.png" alt="EcoVolt Engineering Logo">
+                </div>
+                <span class="logo-text">EcoVolt Engineering</span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="#" class="nav-link active" data-page="home">Produit 3D</a></li>
+                <li><a href="#" class="nav-link" data-page="charte">Charte Graphique</a></li>
+                <li><a href="#" class="nav-link" data-page="amelioration">Améliorations envisagées</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div id="home-page">
+        <section class="hero">
+            <h1>Chargeur AC/DC Compact et Écologique</h1>
+            <p>Découvrez notre solution innovante de conversion d'énergie, alliant performance, compacité et respect de l'environnement. Explorez la conception interne de notre chargeur à travers une modélisation 3D interactive complète.</p>
+        </section>
+
+        <div class="viewer-container">
+            <div id="canvas-container"></div>
+            
+            <div class="controls">
+                <button class="btn active" id="btn-normal">🔲 Vue Standard</button>
+                <button class="btn" id="btn-transparent">👁️ Ouvrir le Boîtier</button>
+                <button class="btn" id="btn-pcb">🔍 Focus PCB</button>
+                <button class="btn" id="btn-exploded">💥 Vue Éclatée</button>
+                <button class="btn" id="btn-customize">🎨 Personnaliser</button>
+                <button class="btn" id="btn-zoom-in">🔍+ Zoom +</button>
+                <button class="btn" id="btn-zoom-out">🔍- Zoom -</button>
+                <button class="btn" id="btn-reset">↺ Réinitialiser</button>
+            </div>
+        </div>
+
+        <section class="features">
+            <div class="feature-card">
+                <div class="feature-icon">🌱</div>
+                <h3>Écologique</h3>
+                <p>Conception optimisée pour réduire la consommation d'énergie et utilisant des matériaux recyclables.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">⚡</div>
+                <h3>Haute Performance</h3>
+                <p>Conversion AC/DC efficace avec régulation précise de tension. Sortie stabilisée 12V/2A.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🔧</div>
+                <h3>Compact & Robuste</h3>
+                <p>Design optimisé pour un encombrement minimal avec dissipation thermique efficace.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🛡️</div>
+                <h3>Sécurité Avancée</h3>
+                <p>Protection contre les surtensions, courts-circuits et surchauffes. Conformité CE et RoHS.</p>
+            </div>
+        </section>
+    </div>
+
+    <div id="charte-page" class="page-section">
+        <div class="section-header">
+            <h1>Charte Graphique EcoVolt Engineering</h1>
+            <p>Notre identité visuelle reflète nos valeurs fondamentales : l'innovation technologique au service de l'écologie, la fiabilité et la durabilité.</p>
+        </div>
+
+        <section style="margin: 4rem 0;">
+            <h2 style="text-align: center; color: var(--primary-green); margin-bottom: 2rem; font-size: 2rem;">Logo EcoVolt</h2>
+            <div style="text-align: center; margin-bottom: 4rem;">
+                <div style="display: inline-block; padding: 3rem; background: white; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.1);">
+                    <img src="logo.png" alt="Logo EcoVolt Engineering" style="width: 220px; height: auto;">
+                </div>
+                <p style="color: var(--light-gray); margin-top: 1rem; font-size: 1.1rem;">Logo principal – version complète</p>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 2rem;">
+                <div style="background: rgba(255,255,255,0.05); padding: 2rem; border-radius: 15px; border: 2px solid rgba(46,204,113,0.3); text-align: center;">
+                    <div style="margin-bottom: 1rem;">
+                        <img src="sur ordi.png" alt="Logo sur écran" style="width: 250px; height: 250px; object-fit: contain;">
+                    </div>
+                    <h3 style="color: white; margin-bottom: 0.5rem;">Sur écran</h3>
+                    <p style="color: var(--light-gray); font-size: 0.9rem;">Sites web, présentations, interfaces</p>
+                </div>
+
+                <div style="background: rgba(255,255,255,0.05); padding: 2rem; border-radius: 15px; border: 2px solid rgba(46,204,113,0.3); text-align: center;">
+                    <div style="margin-bottom: 1rem;">
+                        <img src="bout.png" alt="Logo sur packaging" style="width: 250px; height: 250px; object-fit: contain;">
+                    </div>
+                    <h3 style="color: white; margin-bottom: 0.5rem;">Packaging</h3>
+                    <p style="color: var(--light-gray); font-size: 0.9rem;">Boîtes produits, emballages</p>
+                </div>
+
+                <div style="background: rgba(255,255,255,0.05); padding: 2rem; border-radius: 15px; border: 2px solid rgba(46,204,113,0.3); text-align: center;">
+                    <div style="margin-bottom: 1rem;">
+                        <img src="mag.png" alt="Logo enseigne" style="width: 250px; height: 250px; object-fit: contain;">
+                    </div>
+                    <h3 style="color: white; margin-bottom: 0.5rem;">Enseigne</h3>
+                    <p style="color: var(--light-gray); font-size: 0.9rem;">Signalétique et façades</p>
+                </div>
+            </div>
+        </section>
+
+        <section style="margin: 4rem 0;">
+            <h2 style="text-align: center; color: var(--primary-green); margin-bottom: 2rem; font-size: 2rem;">Palette de Couleurs</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2rem;">
+                <div style="background: rgba(255, 255, 255, 0.05); border-radius: 15px; overflow: hidden; border: 2px solid rgba(46, 204, 113, 0.3);">
+                    <div style="height: 150px; width: 100%; background: #2ECC71;"></div>
+                    <div style="padding: 1.5rem;">
+                        <h3 style="color: white; margin-bottom: 0.5rem;">Vert Écologique</h3>
+                        <div style="font-family: 'Courier New', monospace; color: var(--primary-green); font-size: 1.2rem; margin-bottom: 0.5rem;">#2ECC71</div>
+                        <p style="color: var(--light-gray); font-size: 0.9rem;">Couleur principale représentant notre engagement écologique</p>
+                    </div>
+                </div>
+                <div style="background: rgba(255, 255, 255, 0.05); border-radius: 15px; overflow: hidden; border: 2px solid rgba(46, 204, 113, 0.3);">
+                    <div style="height: 150px; width: 100%; background: #3498DB;"></div>
+                    <div style="padding: 1.5rem;">
+                        <h3 style="color: white; margin-bottom: 0.5rem;">Bleu Technologique</h3>
+                        <div style="font-family: 'Courier New', monospace; color: var(--primary-green); font-size: 1.2rem; margin-bottom: 0.5rem;">#3498DB</div>
+                        <p style="color: var(--light-gray); font-size: 0.9rem;">Couleur secondaire évoquant l'innovation</p>
+                    </div>
+                </div>
+                <div style="background: rgba(255, 255, 255, 0.05); border-radius: 15px; overflow: hidden; border: 2px solid rgba(46, 204, 113, 0.3);">
+                    <div style="height: 150px; width: 100%; background: #4d4747;"></div>
+                    <div style="padding: 1.5rem;">
+                        <h3 style="color: white; margin-bottom: 0.5rem;">Gris Neutre</h3>
+                        <div style="font-family: 'Courier New', monospace; color: var(--primary-green); font-size: 1.2rem; margin-bottom: 0.5rem;">#4d4747</div>
+                        <p style="color: var(--light-gray); font-size: 0.9rem;">Texte et éléments structurels</p>
+                    </div>
+                </div>
+                <div style="background: rgba(255, 255, 255, 0.05); border-radius: 15px; overflow: hidden; border: 2px solid rgba(46, 204, 113, 0.3);">
+                    <div style="height: 150px; width: 100%; background: #ECF0F1;"></div>
+                    <div style="padding: 1.5rem;">
+                        <h3 style="color: white; margin-bottom: 0.5rem;">Gris Clair</h3>
+                        <div style="font-family: 'Courier New', monospace; color: var(--primary-green); font-size: 1.2rem; margin-bottom: 0.5rem;">#ECF0F1</div>
+                        <p style="color: var(--light-gray); font-size: 0.9rem;">Fonds clairs et séparateurs subtils</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section style="background: rgba(255, 255, 255, 0.05); padding: 3rem; border-radius: 15px; border: 2px solid rgba(46, 204, 113, 0.3); margin: 3rem 0;">
+            <h2 style="color: var(--primary-green); margin-bottom: 2rem;">Typographie</h2>
+            <div style="margin: 2rem 0;">
+                <h3 style="color: var(--tech-blue); margin-bottom: 1rem;">Police Principale - Titres</h3>
+                <p style="color: var(--light-gray); margin-bottom: 1rem;">Segoe UI / Sans-serif</p>
+                <div style="font-size: 2.5rem; font-weight: 700; margin-bottom: 1rem;">EcoVolt Engineering</div>
+                <p style="font-size: 1.1rem; line-height: 1.8; color: var(--light-gray);">Cette police moderne et claire assure une excellente lisibilité tout en reflétant notre approche technologique contemporaine.</p>
+            </div>
+        </section>
+
+        <section style="margin: 4rem 0;">
+            <h2 style="text-align: center; color: var(--primary-green); margin-bottom: 2rem; font-size: 2rem;">Exemples d'Application</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
+                <div style="background: white; padding: 2rem; border-radius: 10px; margin-bottom: 1rem; box-shadow: 0 5px 20px rgba(0,0,0,0.1);">
+                    <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
+                        <img src="logo.png" alt="EcoVolt Engineering" style="width: 50px; height: auto;">
+                        <div>
+                            <div style="font-weight: bold; font-size: 1.2rem; color: #000;">ECOVOLT ENGINEERING</div>
+                            <div style="font-size: 0.75rem; color: #5A6C7D; letter-spacing: 2px;">Bureau d'Études Électronique</div>
+                        </div>
+                    </div>
+                    <div style="color: #34495E;">
+                        <div style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Dr. Jean Dupont</div>
+                        <div style="color: #2E86AB; font-size: 0.9rem; margin-bottom: 0.8rem;">Ingénieur R&D - Chef de Projet</div>
+                        <div style="font-size: 0.85rem; line-height: 1.6;">
+                            📧 j.dupont@ecovolt-eng.fr<br>
+                            📞 +33 1 23 45 67 89<br>
+                            🌐 www.ecovolt-engineering.com
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div id="amelioration-page" class="page-section">
+        <div class="section-header">
+            <h1>🔧 Améliorations Envisagées – Chargeur 60W</h1>
+            <p>
+                Évolution du chargeur EcoVolt vers une version haute puissance 60W,
+                intégrant davantage de ports et une architecture électronique renforcée.
+            </p>
+        </div>
+
+        <div class="viewer-container">
+            <div id="canvas-container-60w"></div>
+            
+            <div class="controls">
+                <button class="btn active" id="btn-normal-60w">🔲 Vue Standard</button>
+                <button class="btn" id="btn-transparent-60w">👁️ Ouvrir le Boîtier</button>
+                <button class="btn" id="btn-pcb-60w">🔍 Focus PCB</button>
+                <button class="btn" id="btn-exploded-60w">💥 Vue Éclatée</button>
+                <button class="btn" id="btn-zoom-in-60w">🔍+ Zoom +</button>
+                <button class="btn" id="btn-zoom-out-60w">🔍- Zoom -</button>
+                <button class="btn" id="btn-reset-60w">↺ Réinitialiser</button>
+            </div>
+        </div>
+
+        <section class="features">
+            <div class="feature-card">
+                <div class="feature-icon">⚡</div>
+                <h3>Puissance Accrue - 60W</h3>
+                <p>Triple la puissance du modèle actuel pour charger plusieurs appareils simultanément avec une efficacité optimale.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🔌</div>
+                <h3>Multi-Ports USB</h3>
+                <p>4 ports USB (2x USB-C PD + 2x USB-A QC 3.0) pour une compatibilité universelle et une charge rapide.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🧠</div>
+                <h3>Smart Power Distribution</h3>
+                <p>Gestion intelligente de la puissance avec allocation dynamique selon les besoins des appareils connectés.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">❄️</div>
+                <h3>Refroidissement Optimisé</h3>
+                <p>Dissipateur thermique actif et ventilation pour maintenir une température stable même sous charge maximale.</p>
+            </div>
+        </section>
+    </div>
+
+    <div class="info-panel" id="info-panel">
+        <button class="close-btn" id="close-panel">✕</button>
+        <div id="panel-content"></div>
+    </div>
+
+    <div class="customize-panel" id="customize-panel">
+        <button class="close-btn" id="close-customize">✕</button>
+        <h3>🎨 Personnalisation</h3>
+        <div class="color-label">Couleur du boîtier</div>
+        <div class="color-grid">
+            <div class="color-option active" data-color="#FAFAFA" style="background: #FAFAFA;" title="Blanc Classique"></div>
+            <div class="color-option" data-color="#2C3E50" style="background: #2C3E50;" title="Gris Anthracite"></div>
+            <div class="color-option" data-color="#1A1A1A" style="background: #1A1A1A;" title="Noir Premium"></div>
+            <div class="color-option" data-color="#2ECC71" style="background: #2ECC71;" title="Vert EcoVolt"></div>
+            <div class="color-option" data-color="#3498DB" style="background: #3498DB;" title="Bleu Technologique"></div>
+            <div class="color-option" data-color="#E74C3C" style="background: #E74C3C;" title="Rouge Passion"></div>
+            <div class="color-option" data-color="#F39C12" style="background: #F39C12;" title="Orange Énergique"></div>
+            <div class="color-option" data-color="#9B59B6" style="background: #9B59B6;" title="Violet Innovant"></div>
+            <div class="color-option" data-color="#ECF0F1" style="background: #ECF0F1;" title="Argent Métallisé"></div>
+            <div class="color-option" data-color="#34495E" style="background: #34495E;" title="Bleu Nuit"></div>
+            <div class="color-option" data-color="#16A085" style="background: #16A085;" title="Turquoise"></div>
+            <div class="color-option" data-color="#D35400" style="background: #D35400;" title="Orange Brûlé"></div>
+        </div>
+        <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,0.1);">
+            <div class="color-label">Options de finition</div>
+            <label style="display: flex; align-items: center; gap: 0.5rem; color: var(--light-gray); margin-bottom: 0.8rem; cursor: pointer;">
+                <input type="checkbox" id="glossy-finish" checked style="width: 18px; height: 18px;">
+                <span>Finition brillante (clearcoat)</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; color: var(--light-gray); cursor: pointer;">
+                <input type="checkbox" id="metallic-finish" style="width: 18px; height: 18px;">
+                <span>Effet métallique</span>
+            </label>
+        </div>
+    </div>
+
+    <div id="tooltip"></div>
+
+    <script>
+// ===============================
+// THREE.JS SETUP – CHARGEUR 60W
+// ===============================
+let three60Initialized = false;
+let scene60, camera60, renderer60, housingGroup60, pcbGroup60, body60, bodyMat60;
+let explodedMode60 = false;
+let explodedAnimationProgress60 = 0;
+const explodedAnimationSpeed60 = 0.02;
+
+function initThree60W() {
+    if (three60Initialized) return;
+    three60Initialized = true;
+
+    const container60 = document.getElementById('canvas-container-60w');
+    
+    // Scene
+    scene60 = new THREE.Scene();
+    scene60.background = new THREE.Color(0xf0f0f0);
+
+    // Camera - position ajustée pour voir la taille
+    camera60 = new THREE.PerspectiveCamera(
+        45,
+        container60.clientWidth / container60.clientHeight,
+        0.1,
+        1000
+    );
+    camera60.position.set(0, 2, 14);
+    camera60.lookAt(0, 0, 0);
+
+    // Renderer
+    renderer60 = new THREE.WebGLRenderer({ antialias: true });
+    renderer60.setSize(container60.clientWidth, container60.clientHeight);
+    renderer60.shadowMap.enabled = true;
+    renderer60.shadowMap.type = THREE.PCFSoftShadowMap;
+    container60.appendChild(renderer60.domElement);
+
+    // Lighting
+    const ambientLight60 = new THREE.AmbientLight(0xffffff, 0.6);
+    scene60.add(ambientLight60);
+
+    const mainLight60 = new THREE.DirectionalLight(0xffffff, 1.0);
+    mainLight60.position.set(8, 15, 8);
+    mainLight60.castShadow = true;
+    scene60.add(mainLight60);
+
+    const fillLight60 = new THREE.DirectionalLight(0xb3d9ff, 0.4);
+    fillLight60.position.set(-8, 8, -8);
+    scene60.add(fillLight60);
+
+    const rimLight60 = new THREE.DirectionalLight(0x3498DB, 0.3);
+    rimLight60.position.set(0, 5, -10);
+    scene60.add(rimLight60);
+
+    // Ground
+    const ground60 = new THREE.Mesh(
+        new THREE.PlaneGeometry(50, 50),
+        new THREE.ShadowMaterial({ opacity: 0.2 })
+    );
+    ground60.rotation.x = -Math.PI / 2;
+    ground60.position.y = -2.5;
+    ground60.receiveShadow = true;
+    scene60.add(ground60);
+
+    // Housing Group
+    housingGroup60 = new THREE.Group();
+
+    // Fonction de boîte arrondie
+    function createAdvancedRoundedBox(width, height, depth, radius, segments) {
+        segments = segments || 12;
+        const shape = new THREE.Shape();
+        const x = width / 2 - radius;
+        const y = height / 2 - radius;
+        
+        shape.moveTo(-x, -y + radius);
+        shape.lineTo(-x, y - radius);
+        shape.quadraticCurveTo(-x, y, -x + radius, y);
+        shape.lineTo(x - radius, y);
+        shape.quadraticCurveTo(x, y, x, y - radius);
+        shape.lineTo(x, -y + radius);
+        shape.quadraticCurveTo(x, -y, x - radius, -y);
+        shape.lineTo(-x + radius, -y);
+        shape.quadraticCurveTo(-x, -y, -x, -y + radius);
+        
+        const extrudeSettings = {
+            depth: depth,
+            bevelEnabled: true,
+            bevelThickness: radius * 0.4,
+            bevelSize: radius * 0.35,
+            bevelSegments: segments
+        };
+        
+        return new THREE.ExtrudeGeometry(shape, extrudeSettings);
+    }
+
+    // Corps principal (BEAUCOUP plus grand pour 60W - x1.8 de taille)
+    const bodyGeom60 = createAdvancedRoundedBox(5.0, 5.8, 2.8, 0.45, 16);
+    bodyMat60 = new THREE.MeshStandardMaterial({ 
+        color: 0x2C3E50,
+        metalness: 0.2,
+        roughness: 0.3,
+        clearcoat: 0.7,
+        clearcoatRoughness: 0.2
+    });
+    body60 = new THREE.Mesh(bodyGeom60, bodyMat60);
+    body60.castShadow = true;
+    body60.receiveShadow = true;
+    body60.rotation.z = Math.PI;
+    housingGroup60.add(body60);
+
+    // LED indicator (plus grosse)
+    const ledHousing60 = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.08, 0.06, 24),
+        new THREE.MeshStandardMaterial({ 
+            color: 0x1A1A1A,
+            metalness: 0.8,
+            roughness: 0.15
+        })
+    );
+    ledHousing60.rotation.x = Math.PI / 2;
+    ledHousing60.position.set(0, -0.5, 1.65);
+    housingGroup60.add(ledHousing60);
+
+    const led60 = new THREE.Mesh(
+        new THREE.SphereGeometry(0.07, 24, 24),
+        new THREE.MeshStandardMaterial({ 
+            color: 0x3498DB,
+            emissive: 0x3498DB,
+            emissiveIntensity: 1.8,
+            transparent: true,
+            opacity: 0.95
+        })
+    );
+    led60.position.set(0, -0.5, 1.72);
+    housingGroup60.add(led60);
+
+    // EU plug prongs (plus gros)
+    const prongMaterial60 = new THREE.MeshStandardMaterial({ 
+        color: 0xB0B0B0,
+        metalness: 0.98,
+        roughness: 0.02
+    });
+
+    const prongHousing60 = new THREE.Mesh(
+        createAdvancedRoundedBox(2.0, 1.3, 0.35, 0.2, 12),
+        new THREE.MeshStandardMaterial({ 
+            color: 0x2C3E50,
+            metalness: 0.02,
+            roughness: 0.3
+        })
+    );
+    prongHousing60.position.set(0, 0.4, -0.65);
+    prongHousing60.rotation.z = Math.PI;
+    housingGroup60.add(prongHousing60);
+
+    const prongGeom60 = new THREE.CylinderGeometry(0.1, 0.1, 0.8, 24);
+
+    const prong1_60 = new THREE.Mesh(prongGeom60, prongMaterial60);
+    prong1_60.rotation.x = Math.PI / 2;
+    prong1_60.position.set(-0.5, 0.4, -1.15);
+    housingGroup60.add(prong1_60);
+
+    const prong2_60 = new THREE.Mesh(prongGeom60, prongMaterial60);
+    prong2_60.rotation.x = Math.PI / 2;
+    prong2_60.position.set(0.5, 0.4, -1.15);
+    housingGroup60.add(prong2_60);
+
+    // Fonction pour créer un port USB arrondi
+    function createRoundedUSB(width, height, depth, radius) {
+        const shape = new THREE.Shape();
+        const w = width / 2 - radius;
+        const h = height / 2 - radius;
+
+        shape.moveTo(-w, -h + radius);
+        shape.lineTo(-w, h - radius);
+        shape.quadraticCurveTo(-w, h, -w + radius, h);
+        shape.lineTo(w - radius, h);
+        shape.quadraticCurveTo(w, h, w, h - radius);
+        shape.lineTo(w, -h + radius);
+        shape.quadraticCurveTo(w, -h, w - radius, -h);
+        shape.lineTo(-w + radius, -h);
+        shape.quadraticCurveTo(-w, -h, -w, -h + radius);
+
+        return new THREE.ExtrudeGeometry(shape, {
+            depth: depth,
+            bevelEnabled: false
+        });
+    }
+
+    // 4 ports USB VISIBLES (2x USB-C + 2x USB-A) - avec profondeur ajustée
+    const portPositions = [
+        { x: -1.15, y: -1.2, type: 'C' },
+        { x: -0.4, y: -1.2, type: 'C' },
+        { x: 0.4, y: -1.2, type: 'A' },
+        { x: 1.15, y: -1.2, type: 'A' }
+    ];
+
+   portPositions.forEach(pos => {
+    let portMesh;
+    let zPos;
+
+    if (pos.type === 'C') {
+        portMesh = new THREE.Mesh(
+            createRoundedUSB(0.45, 0.17, 0.18, 0.05), // moins profond
+            new THREE.MeshStandardMaterial({ 
+                color: 0x1A1A1A,
+                metalness: 0.75,
+                roughness: 0.25
+            })
+        );
+        zPos = 2.81;   // USB-C plus enfoncé
+    } else {
+        portMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.6, 0.2, 0.32),
+            new THREE.MeshStandardMaterial({ 
+                color: 0x1A1A1A,
+                metalness: 0.6,
+                roughness: 0.35
+            })
+        );
+        zPos = 2.84;   // USB-A plus vers l’extérieur
+    }
+
+    portMesh.position.set(pos.x, pos.y, zPos);
+    housingGroup60.add(portMesh);
+});
+
+
+    // Badge "60W" sur le dessus
+    const badge60W = new THREE.Mesh(
+        new THREE.BoxGeometry(1.2, 0.4, 0.06),
+        new THREE.MeshStandardMaterial({ 
+            color: 0x2ECC71,
+            metalness: 0.5,
+            roughness: 0.3,
+            emissive: 0x2ECC71,
+            emissiveIntensity: 0.3
+        })
+    );
+    badge60W.position.set(0, 0.7, 1.5);
+    housingGroup60.add(badge60W);
+
+    // Certifications (plus grosses)
+    const certPositions = [
+        { x: -0.6, y: 1.7 },
+        { x: 0.6, y: 1.7 }
+    ];
+
+    certPositions.forEach((pos, index) => {
+        const badge = new THREE.Mesh(
+            new THREE.CircleGeometry(0.2, 32),
+            new THREE.MeshStandardMaterial({ 
+                color: 0xFFFFFF,
+                metalness: 0.2,
+                roughness: 0.6
+            })
+        );
+        badge.position.set(pos.x, pos.y, 1.5);
+        housingGroup60.add(badge);
+
+        const mark = new THREE.Mesh(
+            new THREE.CircleGeometry(0.16, 32),
+            new THREE.MeshStandardMaterial({ 
+                color: index === 0 ? 0x2C3E50 : 0x27AE60,
+                metalness: 0.3,
+                roughness: 0.7
+            })
+        );
+        mark.position.set(pos.x, pos.y, 1.51);
+        housingGroup60.add(mark);
+    });
+
+    // Logo PNG (même que le premier modèle)
+    const textureLoader60 = new THREE.TextureLoader();
+    textureLoader60.load('./logo1.png', function(logoTexture60) {
+        logoTexture60.flipY = true;
+        logoTexture60.minFilter = THREE.LinearFilter;
+        logoTexture60.magFilter = THREE.LinearFilter;
+        logoTexture60.anisotropy = renderer60.capabilities.getMaxAnisotropy();
+        logoTexture60.generateMipmaps = false;
+
+        const logoMaterial60 = new THREE.MeshBasicMaterial({
+            map: logoTexture60,
+            transparent: true,
+            side: THREE.DoubleSide
+        });
+
+        const logoMesh60 = new THREE.Mesh(
+            new THREE.PlaneGeometry(2.2, 0.9),
+            logoMaterial60
+        );
+
+        logoMesh60.position.set(0, 0.4, 3);
+        logoMesh60.rotation.z = Math.PI;
+        logoMesh60.rotation.x = Math.PI;
+        logoMesh60.scale.set(1.6, 2.5, 2);
+
+        housingGroup60.add(logoMesh60);
+    }, undefined, function(error) {
+        console.log('Logo 60W chargement échoué, continuant sans logo');
+    });
+
+    scene60.add(housingGroup60);
+
+    // ===== PCB GROUP 60W - PLUS COMPLEXE =====
+    pcbGroup60 = new THREE.Group();
+
+    // PCB Board (plus grand)
+    const pcbBoard60 = new THREE.Mesh(
+        new THREE.BoxGeometry(4.0, 0.2, 4.8),
+        new THREE.MeshStandardMaterial({ 
+            color: 0x008C4A,
+            metalness: 0.1,
+            roughness: 0.7
+        })
+    );
+    pcbBoard60.castShadow = true;
+    pcbBoard60.receiveShadow = true;
+    pcbGroup60.add(pcbBoard60);
+
+    // Transformateur principal (plus gros)
+    const transformer60Main = new THREE.Mesh(
+        new THREE.TorusGeometry(0.6, 0.3, 24, 48),
+        new THREE.MeshStandardMaterial({ color: 0x34495E, metalness: 0.8, roughness: 0.3 })
+    );
+    transformer60Main.rotation.x = Math.PI / 2;
+    transformer60Main.position.set(0, 0.6, -1.5);
+    transformer60Main.userData = {
+        initialPosition: new THREE.Vector3(0, 0.6, -1.5),
+        explodedOffset: new THREE.Vector3(0, 2.5, -2.5)
+    };
+    pcbGroup60.add(transformer60Main);
+
+    // Transformateur secondaire
+    const transformer60Sec = new THREE.Mesh(
+        new THREE.TorusGeometry(0.5, 0.25, 20, 40),
+        new THREE.MeshStandardMaterial({ color: 0x2C3E50, metalness: 0.8, roughness: 0.3 })
+    );
+    transformer60Sec.rotation.x = Math.PI / 2;
+    transformer60Sec.position.set(1.2, 0.5, -1.0);
+    transformer60Sec.userData = {
+        initialPosition: new THREE.Vector3(1.2, 0.5, -1.0),
+        explodedOffset: new THREE.Vector3(2.2, 2.0, -1.5)
+    };
+    pcbGroup60.add(transformer60Sec);
+
+    // Ponts redresseurs (x3 pour 60W)
+    const bridgePositions60 = [
+        { x: -1.0, z: -0.5, explX: -2.0, explZ: -0.8 },
+        { x: 0, z: -0.3, explX: 0, explZ: -0.5 },
+        { x: 1.0, z: -0.5, explX: 2.0, explZ: -0.8 }
+    ];
+
+    bridgePositions60.forEach(pos => {
+        const bridge60 = new THREE.Mesh(
+            new THREE.BoxGeometry(0.7, 0.45, 0.7),
+            new THREE.MeshStandardMaterial({ color: 0x1A1A1A, metalness: 0.7, roughness: 0.3 })
+        );
+        bridge60.position.set(pos.x, 0.33, pos.z);
+        bridge60.userData = {
+            initialPosition: new THREE.Vector3(pos.x, 0.33, pos.z),
+            explodedOffset: new THREE.Vector3(pos.explX, 1.8, pos.explZ)
+        };
+        pcbGroup60.add(bridge60);
+    });
+
+    // Condensateurs (x6 pour haute capacité)
+    const capMat60 = new THREE.MeshStandardMaterial({ color: 0x3498DB, metalness: 0.8, roughness: 0.2 });
+    const capPositions60 = [
+        { x: -1.5, z: 0.8, explX: -2.8, explZ: 1.5 },
+        { x: -0.8, z: 0.8, explX: -1.6, explZ: 1.5 },
+        { x: -0.1, z: 0.8, explX: -0.2, explZ: 1.5 },
+        { x: 0.6, z: 0.8, explX: 1.2, explZ: 1.5 },
+        { x: 1.3, z: 0.8, explX: 2.4, explZ: 1.5 },
+        { x: 0.3, z: 1.5, explX: 0.6, explZ: 2.8 }
+    ];
+
+    capPositions60.forEach(pos => {
+        const cap60 = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.3, 0.3, 0.9, 32),
+            capMat60
+        );
+        cap60.position.set(pos.x, 0.55, pos.z);
+        cap60.userData = {
+            initialPosition: new THREE.Vector3(pos.x, 0.55, pos.z),
+            explodedOffset: new THREE.Vector3(pos.explX, 2.2, pos.explZ)
+        };
+        pcbGroup60.add(cap60);
+
+        // Pins
+        for (let i = -1; i <= 1; i += 2) {
+            const pin = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.025, 0.025, 0.15, 8),
+                new THREE.MeshStandardMaterial({ color: 0xFFD700, metalness: 1 })
+            );
+            pin.position.set(pos.x + i * 0.25, 0.12, pos.z);
+            pcbGroup60.add(pin);
+        }
+    });
+
+    // Régulateurs (x4 pour distribution multi-ports)
+    const regPositions60 = [
+        { x: -1.2, z: 1.8, explX: -2.2, explZ: 3.2 },
+        { x: -0.4, z: 1.8, explX: -0.8, explZ: 3.2 },
+        { x: 0.4, z: 1.8, explX: 0.8, explZ: 3.2 },
+        { x: 1.2, z: 1.8, explX: 2.2, explZ: 3.2 }
+    ];
+
+    regPositions60.forEach(pos => {
+        const reg60 = new THREE.Mesh(
+            new THREE.BoxGeometry(0.4, 0.6, 0.15),
+            new THREE.MeshStandardMaterial({ color: 0x2C3E50, metalness: 0.7, roughness: 0.3 })
+        );
+        reg60.position.set(pos.x, 0.4, pos.z);
+        reg60.userData = {
+            initialPosition: new THREE.Vector3(pos.x, 0.4, pos.z),
+            explodedOffset: new THREE.Vector3(pos.explX, 2.0, pos.explZ)
+        };
+        pcbGroup60.add(reg60);
+
+        // Dissipateur pour chaque régulateur
+        const heatsink60 = new THREE.Mesh(
+            new THREE.BoxGeometry(0.55, 0.65, 0.08),
+            new THREE.MeshStandardMaterial({ color: 0xC0C0C0, metalness: 0.9, roughness: 0.1 })
+        );
+        heatsink60.position.set(pos.x, 0.4, pos.z - 0.1);
+        heatsink60.userData = {
+            initialPosition: new THREE.Vector3(pos.x, 0.4, pos.z - 0.1),
+            explodedOffset: new THREE.Vector3(pos.explX, 2.0, pos.explZ - 0.15)
+        };
+        pcbGroup60.add(heatsink60);
+
+        // Ailettes
+        for (let i = 0; i < 6; i++) {
+            const fin60 = new THREE.Mesh(
+                new THREE.BoxGeometry(0.55, 0.03, 0.06),
+                new THREE.MeshStandardMaterial({ color: 0xB0B0B0, metalness: 0.85, roughness: 0.15 })
+            );
+            fin60.position.set(pos.x, 0.65 + i * 0.05, pos.z - 0.1);
+            fin60.userData = {
+                initialPosition: new THREE.Vector3(pos.x, 0.65 + i * 0.05, pos.z - 0.1),
+                explodedOffset: new THREE.Vector3(pos.explX, 2.2 + i * 0.05, pos.explZ - 0.15)
+            };
+            pcbGroup60.add(fin60);
+        }
+    });
+
+    // Microcontrôleur (gestion intelligente)
+    const mcu60 = new THREE.Mesh(
+        new THREE.BoxGeometry(0.5, 0.15, 0.5),
+        new THREE.MeshStandardMaterial({ color: 0x1A1A1A, metalness: 0.8, roughness: 0.3 })
+    );
+    mcu60.position.set(-1.5, 0.18, -1.5);
+    mcu60.userData = {
+        initialPosition: new THREE.Vector3(-1.5, 0.18, -1.5),
+        explodedOffset: new THREE.Vector3(-3.0, 1.5, -2.5)
+    };
+    pcbGroup60.add(mcu60);
+
+    // Pins du MCU
+    for (let i = -0.2; i <= 0.2; i += 0.1) {
+        for (let j = -0.2; j <= 0.2; j += 0.1) {
+            const mcuPin = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.015, 0.015, 0.08, 8),
+                new THREE.MeshStandardMaterial({ color: 0xFFD700, metalness: 1 })
+            );
+            mcuPin.position.set(-1.5 + i, 0.06, -1.5 + j);
+            pcbGroup60.add(mcuPin);
+        }
+    }
+
+    // Résistances et composants SMD (beaucoup plus)
+    const resistorMat60 = new THREE.MeshStandardMaterial({ color: 0xFF5733, metalness: 0.3, roughness: 0.6 });
+    for (let x = -1.8; x <= 1.8; x += 0.4) {
+        for (let z = -0.8; z <= 0.4; z += 0.3) {
+            const resistor60 = new THREE.Mesh(
+                new THREE.BoxGeometry(0.2, 0.06, 0.06),
+                resistorMat60
+            );
+            const baseX = x + (Math.random() - 0.5) * 0.03;
+            const baseZ = z + (Math.random() - 0.5) * 0.03;
+            resistor60.position.set(baseX, 0.13, baseZ);
+            resistor60.userData = {
+                initialPosition: new THREE.Vector3(baseX, 0.13, baseZ),
+                explodedOffset: new THREE.Vector3(baseX * 1.6, 1.2, baseZ * 1.6)
+            };
+            pcbGroup60.add(resistor60);
+        }
+    }
+
+    // Puces IC supplémentaires (gestion multi-ports)
+    const icPositions60 = [
+        { x: 1.5, z: -1.3, explX: 2.8, explZ: -2.2 },
+        { x: 1.2, z: 0.2, explX: 2.2, explZ: 0.4 },
+        { x: -0.8, z: 1.0, explX: -1.5, explZ: 1.8 }
+    ];
+
+    icPositions60.forEach(pos => {
+        const ic60 = new THREE.Mesh(
+            new THREE.BoxGeometry(0.4, 0.12, 0.3),
+            new THREE.MeshStandardMaterial({ color: 0x1A1A1A, metalness: 0.8, roughness: 0.3 })
+        );
+        ic60.position.set(pos.x, 0.16, pos.z);
+        ic60.userData = {
+            initialPosition: new THREE.Vector3(pos.x, 0.16, pos.z),
+            explodedOffset: new THREE.Vector3(pos.explX, 1.5, pos.explZ)
+        };
+        pcbGroup60.add(ic60);
+    });
+
+    // Points de soudure (nombreux)
+    const solderMat60 = new THREE.MeshStandardMaterial({ color: 0xC0C0C0, metalness: 0.9, roughness: 0.1 });
+    for (let x = -1.8; x <= 1.8; x += 0.35) {
+        for (let z = -2.2; z <= 2.2; z += 0.35) {
+            const solder60 = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.04, 0.04, 0.025, 16),
+                solderMat60
+            );
+            solder60.position.set(x + (Math.random() - 0.5) * 0.03, 0.115, z + (Math.random() - 0.5) * 0.03);
+            pcbGroup60.add(solder60);
+        }
+    }
+
+    // Pistes cuivre (circuit complexe)
+    const copperMat60 = new THREE.MeshStandardMaterial({ color: 0xB87333, metalness: 0.9, roughness: 0.2 });
+    
+    // Pistes horizontales
+    for (let i = -2; i <= 2; i++) {
+        const trace = new THREE.Mesh(
+            new THREE.BoxGeometry(0.06, 0.04, 3.5),
+            copperMat60
+        );
+        trace.position.set(i * 0.6, 0.115, 0.3);
+        pcbGroup60.add(trace);
+    }
+
+    // Pistes verticales
+    for (let i = -2; i <= 2; i++) {
+        const trace = new THREE.Mesh(
+            new THREE.BoxGeometry(3.0, 0.04, 0.06),
+            copperMat60
+        );
+        trace.position.set(0.2, 0.115, i * 0.7);
+        pcbGroup60.add(trace);
+    }
+
+    pcbGroup60.visible = false;
+    scene60.add(pcbGroup60);
+
+    // Animation avec vue éclatée
+    let autoRotate60 = true;
+    let rotation60 = { x: 0, y: 0 };
+
+    function updateExplodedView60() {
+        if (explodedMode60 && explodedAnimationProgress60 < 1) {
+            explodedAnimationProgress60 += explodedAnimationSpeed60;
+            if (explodedAnimationProgress60 > 1) explodedAnimationProgress60 = 1;
+        } else if (!explodedMode60 && explodedAnimationProgress60 > 0) {
+            explodedAnimationProgress60 -= explodedAnimationSpeed60;
+            if (explodedAnimationProgress60 < 0) explodedAnimationProgress60 = 0;
+        }
+        
+        if (explodedAnimationProgress60 > 0) {
+            pcbGroup60.children.forEach(child => {
+                if (child.userData.initialPosition && child.userData.explodedOffset) {
+                    const initial = child.userData.initialPosition;
+                    const offset = child.userData.explodedOffset;
+                    const eased = easeInOutCubic(explodedAnimationProgress60);
+                    
+                    child.position.x = initial.x + (offset.x - initial.x) * eased;
+                    child.position.y = initial.y + (offset.y - initial.y) * eased;
+                    child.position.z = initial.z + (offset.z - initial.z) * eased;
+                }
+            });
+        }
+    }
+
+    function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    let housingOpen60 = false;
+    let housingAnimationStartTime60 = null;
+    const housingAnimationDuration60 = 1000;
+
+    function animateHousingOpen60(timestamp) {
+        if (!housingAnimationStartTime60) housingAnimationStartTime60 = timestamp;
+        const elapsed = timestamp - housingAnimationStartTime60;
+        const progress = Math.min(elapsed / housingAnimationDuration60, 1);
+        const easeProgress = progress < 0.5 ? 4 * progress * progress * progress : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+        
+        if (housingOpen60) {
+            body60.position.z = easeProgress * 4;
+            bodyMat60.opacity = 1 - easeProgress * 0.88;
+        } else {
+            body60.position.z = (1 - easeProgress) * 4;
+            bodyMat60.opacity = 0.12 + easeProgress * 0.88;
+        }
+        
+        if (progress < 1) {
+            requestAnimationFrame(animateHousingOpen60);
+        } else {
+            housingAnimationStartTime60 = null;
+        }
+    }
+
+    function setMode60(mode) {
+        document.querySelectorAll('#amelioration-page .btn').forEach(b => {
+            if (!b.id.includes('zoom') && !b.id.includes('reset')) {
+                b.classList.remove('active');
+            }
+        });
+
+        if (mode === 'normal') {
+            document.getElementById('btn-normal-60w').classList.add('active');
+            housingGroup60.visible = true;
+            pcbGroup60.visible = false;
+            explodedMode60 = false;
+            housingOpen60 = false;
+            bodyMat60.transparent = false;
+            bodyMat60.opacity = 1;
+            body60.position.z = 0;
+            bodyMat60.needsUpdate = true;
+        } else if (mode === 'transparent') {
+            document.getElementById('btn-transparent-60w').classList.add('active');
+            housingGroup60.visible = true;
+            pcbGroup60.visible = true;
+            explodedMode60 = false;
+            bodyMat60.transparent = true;
+            housingOpen60 = true;
+            housingAnimationStartTime60 = null;
+            requestAnimationFrame(animateHousingOpen60);
+            bodyMat60.needsUpdate = true;
+        } else if (mode === 'pcb') {
+            document.getElementById('btn-pcb-60w').classList.add('active');
+            housingGroup60.visible = false;
+            pcbGroup60.visible = true;
+            explodedMode60 = false;
+        } else if (mode === 'exploded') {
+            document.getElementById('btn-exploded-60w').classList.add('active');
+            housingGroup60.visible = false;
+            pcbGroup60.visible = true;
+            explodedMode60 = true;
+        }
+    }
+
+    // Boutons de contrôle
+    document.getElementById('btn-normal-60w').addEventListener('click', () => setMode60('normal'));
+    document.getElementById('btn-transparent-60w').addEventListener('click', () => setMode60('transparent'));
+    document.getElementById('btn-pcb-60w').addEventListener('click', () => setMode60('pcb'));
+    document.getElementById('btn-exploded-60w').addEventListener('click', () => setMode60('exploded'));
+
+    document.getElementById('btn-zoom-in-60w').addEventListener('click', () => {
+        camera60.position.z = Math.max(6, camera60.position.z * 0.9);
+    });
+
+    document.getElementById('btn-zoom-out-60w').addEventListener('click', () => {
+        camera60.position.z = Math.min(25, camera60.position.z * 1.1);
+    });
+
+    document.getElementById('btn-reset-60w').addEventListener('click', () => {
+        camera60.position.set(0, 2, 14);
+        camera60.lookAt(0, 0, 0);
+        rotation60 = { x: 0, y: 0 };
+        autoRotate60 = true;
+        explodedMode60 = false;
+        explodedAnimationProgress60 = 0;
+        setMode60('normal');
+    });
+
+    function animate60() {
+        requestAnimationFrame(animate60);
+        
+        if (autoRotate60) {
+            rotation60.y += 0.003;
+        }
+        
+        updateExplodedView60();
+        
+        housingGroup60.rotation.y = rotation60.y;
+        housingGroup60.rotation.x = rotation60.x;
+        pcbGroup60.rotation.y = rotation60.y;
+        pcbGroup60.rotation.x = rotation60.x;
+        
+        const time = Date.now() * 0.001;
+        led60.material.emissiveIntensity = 1.2 + Math.sin(time * 2) * 0.6;
+        
+        renderer60.render(scene60, camera60);
+    }
+    animate60();
+
+    // Mouse controls
+    let isDragging60 = false;
+    let previousMouse60 = { x: 0, y: 0 };
+
+    container60.addEventListener('mousedown', (e) => {
+        isDragging60 = true;
+        autoRotate60 = false;
+        previousMouse60 = { x: e.clientX, y: e.clientY };
+        container60.style.cursor = 'grabbing';
+    });
+
+    container60.addEventListener('mousemove', (e) => {
+        if (isDragging60) {
+            const deltaX = e.clientX - previousMouse60.x;
+            const deltaY = e.clientY - previousMouse60.y;
+            rotation60.y += deltaX * 0.005;
+            rotation60.x += deltaY * 0.005;
+            previousMouse60 = { x: e.clientX, y: e.clientY };
+        }
+    });
+
+    container60.addEventListener('mouseup', () => {
+        isDragging60 = false;
+        container60.style.cursor = 'grab';
+    });
+
+    container60.addEventListener('mouseleave', () => {
+        isDragging60 = false;
+        container60.style.cursor = 'grab';
+    });
+
+    container60.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camera60.position.z += e.deltaY * 0.01;
+        camera60.position.z = Math.max(6, Math.min(25, camera60.position.z));
+    });
+
+    // Responsive
+    window.addEventListener('resize', () => {
+        if (container60.clientWidth > 0) {
+            camera60.aspect = container60.clientWidth / container60.clientHeight;
+            camera60.updateProjectionMatrix();
+            renderer60.setSize(container60.clientWidth, container60.clientHeight);
+        }
+    });
+
+    container60.style.cursor = 'grab';
+}
+
+// Navigation
+const navLinks = document.querySelectorAll('.nav-link');
+const homePage = document.getElementById('home-page');
+const chartePage = document.getElementById('charte-page');
+const ameliorationPage = document.getElementById('amelioration-page');
+
+navLinks.forEach(link => {
+    link.addEventListener('click', (e) => {
+        e.preventDefault();
+
+        navLinks.forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+
+        homePage.style.display = 'none';
+        chartePage.classList.remove('active');
+        ameliorationPage.classList.remove('active');
+
+        if (link.dataset.page === 'home') {
+            homePage.style.display = 'block';
+        } else if (link.dataset.page === 'charte') {
+            chartePage.classList.add('active');
+        } else if (link.dataset.page === 'amelioration') {
+            ameliorationPage.classList.add('active');
+            setTimeout(() => initThree60W(), 100);
+        }
+    });
+});
+
+// Three.js Setup - CHARGEUR ORIGINAL
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf0f0f0);
+
+const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+camera.position.set(0, 1, 8);
+camera.lookAt(0, 0, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(container.clientWidth, container.clientHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+
+// Lighting
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+scene.add(ambientLight);
+
+const mainLight = new THREE.DirectionalLight(0xffffff, 1.0);
+mainLight.position.set(8, 15, 8);
+mainLight.castShadow = true;
+mainLight.shadow.mapSize.width = 2048;
+mainLight.shadow.mapSize.height = 2048;
+scene.add(mainLight);
+
+const fillLight = new THREE.DirectionalLight(0xb3d9ff, 0.4);
+fillLight.position.set(-8, 8, -8);
+scene.add(fillLight);
+
+const rimLight = new THREE.DirectionalLight(0x2ECC71, 0.3);
+rimLight.position.set(0, 5, -10);
+scene.add(rimLight);
+
+// Ground
+const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(50, 50),
+    new THREE.ShadowMaterial({ opacity: 0.2 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -1.8;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Housing Group
+const housingGroup = new THREE.Group();
+
+// Advanced rounded box function
+function createAdvancedRoundedBox(width, height, depth, radius, segments) {
+    segments = segments || 12;
+    const shape = new THREE.Shape();
+    const x = width / 2 - radius;
+    const y = height / 2 - radius;
+    
+    shape.moveTo(-x, -y + radius);
+    shape.lineTo(-x, y - radius);
+    shape.quadraticCurveTo(-x, y, -x + radius, y);
+    shape.lineTo(x - radius, y);
+    shape.quadraticCurveTo(x, y, x, y - radius);
+    shape.lineTo(x, -y + radius);
+    shape.quadraticCurveTo(x, -y, x - radius, -y);
+    shape.lineTo(-x + radius, -y);
+    shape.quadraticCurveTo(-x, -y, -x, -y + radius);
+    
+    const extrudeSettings = {
+        depth: depth,
+        bevelEnabled: true,
+        bevelThickness: radius * 0.4,
+        bevelSize: radius * 0.35,
+        bevelSegments: segments
+    };
+    
+    return new THREE.ExtrudeGeometry(shape, extrudeSettings);
+}
+
+// Main body
+const bodyGeom = createAdvancedRoundedBox(2.8, 3.2, 1.6, 0.35, 16);
+const bodyMat = new THREE.MeshStandardMaterial({ 
+    color: 0xFAFAFA,
+    metalness: 0.1,
+    roughness: 0.3,
+    clearcoat: 0.7,
+    clearcoatRoughness: 0.2
+});
+const body = new THREE.Mesh(bodyGeom, bodyMat);
+body.castShadow = true;
+body.receiveShadow = true;
+body.rotation.z = Math.PI;
+housingGroup.add(body);
+
+// LED indicator
+const ledHousing = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.06, 0.06, 0.05, 24),
+    new THREE.MeshStandardMaterial({ 
+        color: 0x1A1A1A,
+        metalness: 0.8,
+        roughness: 0.15
+    })
+);
+ledHousing.rotation.x = Math.PI / 2;
+ledHousing.position.set(0, -0.2, 1.0);
+housingGroup.add(ledHousing);
+
+const led = new THREE.Mesh(
+    new THREE.SphereGeometry(0.05, 24, 24),
+    new THREE.MeshStandardMaterial({ 
+        color: 0x2ECC71,
+        emissive: 0x2ECC71,
+        emissiveIntensity: 1.8,
+        transparent: true,
+        opacity: 0.95
+    })
+);
+led.position.set(0, -0.2, 1.06);
+housingGroup.add(led);
+
+// EU plug prongs
+const prongMaterial = new THREE.MeshStandardMaterial({ 
+    color: 0xB0B0B0,
+    metalness: 0.98,
+    roughness: 0.02
+});
+
+const prongHousing = new THREE.Mesh(
+    createAdvancedRoundedBox(1.4, 0.8, 0.25, 0.15, 12),
+    new THREE.MeshStandardMaterial({ 
+        color: 0xFAFAFA,
+        metalness: 0.02,
+        roughness: 0.3
+    })
+);
+prongHousing.position.set(0, 0.2, -0.40);
+prongHousing.name = "frontPanel";
+prongHousing.rotation.z = Math.PI;
+housingGroup.add(prongHousing);
+
+const prongGeom = new THREE.CylinderGeometry(0.08, 0.08, 0.5, 24);
+
+const prong1 = new THREE.Mesh(prongGeom, prongMaterial);
+prong1.rotation.x = Math.PI / 2;
+prong1.position.set(-0.35, 0.2, -0.7);
+prong1.name = "frontPanel";
+housingGroup.add(prong1);
+
+const prong2 = new THREE.Mesh(prongGeom, prongMaterial);
+prong2.rotation.x = Math.PI / 2;
+prong2.position.set(0.35, 0.2, -0.7);
+prong2.name = "frontPanel";
+housingGroup.add(prong2);
+
+// USB connectors
+function createRoundedUSB(width, height, depth, radius) {
+    const shape = new THREE.Shape();
+    const w = width / 2 - radius;
+    const h = height / 2 - radius;
+
+    shape.moveTo(-w, -h + radius);
+    shape.lineTo(-w, h - radius);
+    shape.quadraticCurveTo(-w, h, -w + radius, h);
+    shape.lineTo(w - radius, h);
+    shape.quadraticCurveTo(w, h, w, h - radius);
+    shape.lineTo(w, -h + radius);
+    shape.quadraticCurveTo(w, -h, w - radius, -h);
+    shape.lineTo(-w + radius, -h);
+    shape.quadraticCurveTo(-w, -h, -w, -h + radius);
+
+    return new THREE.ExtrudeGeometry(shape, {
+        depth: depth,
+        bevelEnabled: false
+    });
+}
+
+const usbA = new THREE.Mesh(
+    new THREE.BoxGeometry(0.45, 0.15, 0.2, 2, 2, 2),
+    new THREE.MeshStandardMaterial({ 
+        color: 0x1A1A1A,
+        metalness: 0.6,
+        roughness: 0.35
+    })
+);
+usbA.position.set(-0.6, -0.7, 1.65);
+housingGroup.add(usbA);
+
+const usbC = new THREE.Mesh(
+    createRoundedUSB(0.32, 0.12, 0.15, 0.04),
+    new THREE.MeshStandardMaterial({ 
+        color: 0x1A1A1A,
+        metalness: 0.75,
+        roughness: 0.25
+    })
+);
+usbC.position.set(0.6, -0.7, 1.6);
+housingGroup.add(usbC);
+
+// Logo PNG
+const textureLoader = new THREE.TextureLoader();
+textureLoader.load('./logo1.png', function(logoTexture) {
+    logoTexture.flipY = true;
+    logoTexture.minFilter = THREE.LinearFilter;
+    logoTexture.magFilter = THREE.LinearFilter;
+    logoTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    logoTexture.generateMipmaps = false;
+
+    const logoMaterial = new THREE.MeshBasicMaterial({
+        map: logoTexture,
+        transparent: true,
+        side: THREE.DoubleSide
+    });
+
+    const logoMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.5, 0.6),
+        logoMaterial
+    );
+
+    logoMesh.position.set(0, 0.3, 1.75);
+    logoMesh.rotation.z = Math.PI;
+    logoMesh.rotation.x = Math.PI;
+    logoMesh.scale.set(1.6, 2.5, 2);
+
+    housingGroup.add(logoMesh);
+}, undefined, function(error) {
+    console.log('Logo chargement échoué, continuant sans logo');
+});
+
+// Certifications badges
+const ceBadge = new THREE.Mesh(
+    new THREE.CircleGeometry(0.15, 32),
+    new THREE.MeshStandardMaterial({ 
+        color: 0xFFFFFF,
+        metalness: 0.2,
+        roughness: 0.6
+    })
+);
+ceBadge.position.set(-0.25, 0.8, 1.02);
+housingGroup.add(ceBadge);
+
+const ceMark = new THREE.Mesh(
+    new THREE.CircleGeometry(0.12, 32),
+    new THREE.MeshStandardMaterial({ 
+        color: 0x2C3E50,
+        metalness: 0.3,
+        roughness: 0.7
+    })
+);
+ceMark.position.set(-0.25, 0.8, 1.025);
+housingGroup.add(ceMark);
+
+const rohsBadge = new THREE.Mesh(
+    new THREE.CircleGeometry(0.15, 32),
+    new THREE.MeshStandardMaterial({ 
+        color: 0xFFFFFF,
+        metalness: 0.2,
+        roughness: 0.6
+    })
+);
+rohsBadge.position.set(0.25, 0.8, 1.02);
+housingGroup.add(rohsBadge);
+
+const rohsMark = new THREE.Mesh(
+    new THREE.CircleGeometry(0.12, 32),
+    new THREE.MeshStandardMaterial({ 
+        color: 0x27AE60,
+        metalness: 0.3,
+        roughness: 0.7
+    })
+);
+rohsMark.position.set(0.25, 0.8, 1.025);
+housingGroup.add(rohsMark);
+
+scene.add(housingGroup);
+
+// PCB Group - DÉTAILLÉ ET AMÉLIORÉ
+const pcbGroup = new THREE.Group();
+
+const componentData = {
+    transformer: {
+        name: "Transformateur Toroïdal AC/DC",
+        role: "Conversion et isolation galvanique",
+        description: "Transformateur toroïdal haute efficacité assurant l'abaissement de la tension secteur 230V AC vers 15V AC.",
+        specs: ["Type: Transformateur toroïdal isolé", "Entrée: 230V AC ±10% @ 50Hz", "Sortie: 15V AC / 2.5A", "Puissance nominale: 35W", "Rendement: >92%"]
+    },
+    bridge: {
+        name: "Pont Redresseur Haute Performance",
+        role: "Redressement double alternance",
+        description: "Module pont redresseur en configuration Graetz utilisant 4 diodes rapides.",
+        specs: ["Type: Pont redresseur monolithique", "Configuration: 4x diodes Schottky", "Tension inverse: 1000V", "Courant direct: 3A", "Chute de tension: 0.9V @ 2A"]
+    },
+    capacitors: {
+        name: "Condensateurs de Filtrage",
+        role: "Lissage et stabilisation",
+        description: "Batterie de condensateurs électrolytiques haute capacité pour filtrage des ondulations.",
+        specs: ["Type: Électrolytiques aluminium", "Capacité: 2200µF ±20%", "Tension: 35V DC", "Configuration: 2 en parallèle", "Durée de vie: >5000h @ 85°C"]
+    },
+    regulator: {
+        name: "Régulateur de Tension LM7812",
+        role: "Régulation et protection",
+        description: "Circuit intégré régulateur linéaire maintenant une tension stable de 12V DC.",
+        specs: ["Type: Régulateur linéaire fixe", "Circuit: LM7812CT", "Tension sortie: 12.0V DC ±4%", "Courant max: 2A continu", "Protection thermique intégrée"]
+    }
+};
+
+const pcbBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(2.0, 0.15, 2.5),
+    new THREE.MeshStandardMaterial({ 
+        color: 0x008C4A,
+        metalness: 0.1,
+        roughness: 0.7
+    })
+);
+pcbBoard.castShadow = true;
+pcbBoard.receiveShadow = true;
+pcbGroup.add(pcbBoard);
+
+// Transformateur
+const transformer = new THREE.Mesh(
+    new THREE.TorusGeometry(0.4, 0.2, 20, 40),
+    new THREE.MeshStandardMaterial({ color: 0x34495E, metalness: 0.8, roughness: 0.3 })
+);
+transformer.rotation.x = Math.PI / 2;
+transformer.position.set(0, 0.4, -0.8);
+transformer.userData = { 
+    component: 'transformer', 
+    data: componentData.transformer,
+    initialPosition: new THREE.Vector3(0, 0.4, -0.8),
+    explodedOffset: new THREE.Vector3(0, 1.5, -1.2)
+};
+pcbGroup.add(transformer);
+
+// Pont Redresseur
+const bridge = new THREE.Mesh(
+    new THREE.BoxGeometry(0.55, 0.35, 0.55),
+    new THREE.MeshStandardMaterial({ color: 0x1A1A1A, metalness: 0.7, roughness: 0.3 })
+);
+bridge.position.set(0, 0.25, -0.2);
+bridge.userData = { 
+    component: 'bridge', 
+    data: componentData.bridge,
+    initialPosition: new THREE.Vector3(0, 0.25, -0.2),
+    explodedOffset: new THREE.Vector3(0, 1.2, -0.3)
+};
+pcbGroup.add(bridge);
+
+// Condensateurs
+const capMat = new THREE.MeshStandardMaterial({ color: 0x3498DB, metalness: 0.8, roughness: 0.2 });
+
+function createCap(x, z, explodedX, explodedZ) {
+    const cap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.22, 0.7, 32),
+        capMat
+    );
+    cap.position.set(x, 0.43, z);
+    cap.rotation.y = Math.random() * 0.1;
+    cap.userData = { 
+        component: 'capacitors', 
+        data: componentData.capacitors,
+        initialPosition: new THREE.Vector3(x, 0.43, z),
+        explodedOffset: new THREE.Vector3(explodedX, 1.5, explodedZ)
+    };
+    pcbGroup.add(cap);
+
+    for (let i = -1; i <= 1; i += 2) {
+        const pin = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.02, 0.02, 0.1, 8),
+            new THREE.MeshStandardMaterial({ color: 0xFFD700, metalness: 1 })
+        );
+        pin.position.set(x + i * 0.2, 0.1, z);
+        pcbGroup.add(pin);
+    }
+}
+createCap(-0.45, 0.4, -1.2, 0.6);
+createCap(0.45, 0.4, 1.2, 0.6);
+
+// Régulateur + dissipateur
+const regulator = new THREE.Mesh(
+    new THREE.BoxGeometry(0.32, 0.5, 0.12),
+    new THREE.MeshStandardMaterial({ color: 0x2C3E50, metalness: 0.7, roughness: 0.3 })
+);
+regulator.position.set(0, 0.33, 0.9);
+regulator.userData = { 
+    component: 'regulator', 
+    data: componentData.regulator,
+    initialPosition: new THREE.Vector3(0, 0.33, 0.9),
+    explodedOffset: new THREE.Vector3(0, 1.3, 1.5)
+};
+pcbGroup.add(regulator);
+
+const heatsinkBase = new THREE.Mesh(
+    new THREE.BoxGeometry(0.45, 0.55, 0.06),
+    new THREE.MeshStandardMaterial({ color: 0xC0C0C0, metalness: 0.9, roughness: 0.1 })
+);
+heatsinkBase.position.set(0, 0.33, 0.84);
+heatsinkBase.userData = {
+    initialPosition: new THREE.Vector3(0, 0.33, 0.84),
+    explodedOffset: new THREE.Vector3(0, 1.3, 1.4)
+};
+pcbGroup.add(heatsinkBase);
+
+for (let i = 0; i < 5; i++) {
+    const fin = new THREE.Mesh(
+        new THREE.BoxGeometry(0.45, 0.02, 0.05),
+        new THREE.MeshStandardMaterial({ color: 0xB0B0B0, metalness: 0.85, roughness: 0.15 })
+    );
+    fin.position.set(0, 0.55 + i * 0.04, 0.84);
+    fin.userData = {
+        initialPosition: new THREE.Vector3(0, 0.55 + i * 0.04, 0.84),
+        explodedOffset: new THREE.Vector3(0, 1.5 + i * 0.04, 1.4)
+    };
+    pcbGroup.add(fin);
+}
+
+// Résistances (plus nombreuses et mieux disposées)
+const resistorMat = new THREE.MeshStandardMaterial({ color: 0xFF5733, metalness: 0.3, roughness: 0.6 });
+const pcbHeight = 0.15;
+
+// Résistances SMD multiples
+for (let i = -0.8; i <= 0.8; i += 0.35) {
+    for (let j = 0.3; j <= 0.8; j += 0.25) {
+        const resistor = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.05, 0.05), resistorMat);
+        const baseX = i + (Math.random() - 0.5) * 0.02;
+        const baseZ = j + (Math.random() - 0.5) * 0.02;
+        resistor.position.set(baseX, pcbHeight / 2 + 0.025, baseZ);
+        resistor.userData = { 
+            component: 'resistor', 
+            data: { name: 'Résistance SMD', role: 'Limitation de courant', description: 'Résistance de précision montée en surface.', specs: ['Valeur: 100Ω', 'Tolérance: 1%', 'Puissance: 0.25W'] },
+            initialPosition: new THREE.Vector3(baseX, pcbHeight / 2 + 0.025, baseZ),
+            explodedOffset: new THREE.Vector3(baseX * 1.8, 0.8, baseZ * 1.5)
+        };
+        pcbGroup.add(resistor);
+    }
+}
+
+// IC chip
+const chipMat = new THREE.MeshStandardMaterial({ color: 0x1A1A1A, metalness: 0.8, roughness: 0.3 });
+const chip = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.2), chipMat);
+chip.position.set(0.5, pcbHeight / 2 + 0.05, -0.3);
+chip.userData = { 
+    component: 'IC', 
+    data: { name: 'Microcontrôleur', role: 'Gestion AC/DC', description: 'Petite puce intégrée pour régulation du circuit.', specs: ['Type: MCU', 'Tension: 3.3V', 'Courant max: 50mA'] },
+    initialPosition: new THREE.Vector3(0.5, pcbHeight / 2 + 0.05, -0.3),
+    explodedOffset: new THREE.Vector3(1.2, 1.0, -0.5)
+};
+pcbGroup.add(chip);
+
+// Pins IC
+for (let i = -0.12; i <= 0.12; i += 0.12) {
+    for (let j = -0.08; j <= 0.08; j += 0.08) {
+        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.05, 8), new THREE.MeshStandardMaterial({ color: 0xFFD700, metalness: 1 }));
+        pin.position.set(chip.position.x + i, 0.025, chip.position.z + j);
+        pcbGroup.add(pin);
+    }
+}
+
+// Diodes supplémentaires
+const diodeMat = new THREE.MeshStandardMaterial({ color: 0x1A1A1A, metalness: 0.6, roughness: 0.4 });
+const diodePositions = [
+    { x: -0.6, z: -0.5 },
+    { x: 0.6, z: -0.5 },
+    { x: -0.3, z: 0.0 },
+    { x: 0.3, z: 0.0 }
+];
+
+diodePositions.forEach(pos => {
+    const diode = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.04, 0.04, 0.12, 16),
+        diodeMat
+    );
+    diode.rotation.z = Math.PI / 2;
+    diode.position.set(pos.x, pcbHeight / 2 + 0.04, pos.z);
+    diode.userData = {
+        initialPosition: new THREE.Vector3(pos.x, pcbHeight / 2 + 0.04, pos.z),
+        explodedOffset: new THREE.Vector3(pos.x * 1.5, 0.9, pos.z * 1.5)
+    };
+    pcbGroup.add(diode);
+});
+
+// Points de soudure BIEN VISIBLES (plus nombreux et plus gros)
+const solderMat = new THREE.MeshStandardMaterial({ 
+    color: 0xE0E0E0, 
+    metalness: 0.95, 
+    roughness: 0.05,
+    emissive: 0x404040,
+    emissiveIntensity: 0.2
+});
+
+// Grille dense de points de soudure
+for (let x = -0.9; x <= 0.9; x += 0.25) {
+    for (let z = -1.1; z <= 1.1; z += 0.25) {
+        const solder = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.035, 0.045, 0.03, 16),
+            solderMat
+        );
+        solder.position.set(
+            x + (Math.random() - 0.5) * 0.02, 
+            pcbHeight / 2 + 0.015, 
+            z + (Math.random() - 0.5) * 0.02
+        );
+        pcbGroup.add(solder);
+    }
+}
+
+// Pistes de cuivre (circuit complexe et bien visible)
+const copperMat = new THREE.MeshStandardMaterial({ 
+    color: 0xB87333, 
+    metalness: 0.95, 
+    roughness: 0.15,
+    emissive: 0x8B5A2B,
+    emissiveIntensity: 0.1
+});
+
+// Pistes horizontales multiples
+for (let i = -3; i <= 3; i++) {
+    const trace = new THREE.Mesh(
+        new THREE.BoxGeometry(0.04, 0.025, 1.8),
+        copperMat
+    );
+    trace.position.set(i * 0.25, pcbHeight / 2 + 0.0125, 0.2);
+    pcbGroup.add(trace);
+}
+
+// Pistes verticales multiples
+for (let i = -4; i <= 4; i++) {
+    const trace = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 0.025, 0.04),
+        copperMat
+    );
+    trace.position.set(0, pcbHeight / 2 + 0.0125, i * 0.25);
+    pcbGroup.add(trace);
+}
+
+// Vias (trous métallisés) bien visibles
+const viaPositions = [
+    { x: 0.3, z: -0.4 },
+    { x: -0.3, z: -0.4 },
+    { x: 0.6, z: 0.2 },
+    { x: -0.6, z: 0.2 },
+    { x: 0, z: 0.5 },
+    { x: 0.4, z: -0.8 },
+    { x: -0.4, z: -0.8 }
+];
+
+viaPositions.forEach(pos => {
+    const via = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.025, 0.025, 0.035, 16),
+        copperMat
+    );
+    via.position.set(pos.x, pcbHeight / 2 + 0.0175, pos.z);
+    pcbGroup.add(via);
+});
+
+// Condensateurs céramiques additionnels (petits)
+const ceramicCapMat = new THREE.MeshStandardMaterial({ color: 0xD4A574, metalness: 0.3, roughness: 0.7 });
+const ceramicCapPositions = [
+    { x: -0.7, z: 0.1 },
+    { x: 0.7, z: 0.1 },
+    { x: -0.2, z: 0.6 },
+    { x: 0.2, z: 0.6 }
+];
+
+ceramicCapPositions.forEach(pos => {
+    const ceramicCap = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 0.06, 0.04),
+        ceramicCapMat
+    );
+    ceramicCap.position.set(pos.x, pcbHeight / 2 + 0.03, pos.z);
+    ceramicCap.userData = {
+        initialPosition: new THREE.Vector3(pos.x, pcbHeight / 2 + 0.03, pos.z),
+        explodedOffset: new THREE.Vector3(pos.x * 1.4, 0.7, pos.z * 1.4)
+    };
+    pcbGroup.add(ceramicCap);
+});
+
+pcbGroup.visible = false;
+scene.add(pcbGroup);
+
+// ===== MODE VUE ÉCLATÉE =====
+let explodedMode = false;
+let explodedAnimationProgress = 0;
+const explodedAnimationSpeed = 0.02;
+
+function updateExplodedView() {
+    if (explodedMode && explodedAnimationProgress < 1) {
+        explodedAnimationProgress += explodedAnimationSpeed;
+        if (explodedAnimationProgress > 1) explodedAnimationProgress = 1;
+    } else if (!explodedMode && explodedAnimationProgress > 0) {
+        explodedAnimationProgress -= explodedAnimationSpeed;
+        if (explodedAnimationProgress < 0) explodedAnimationProgress = 0;
+    }
+    
+    if (explodedAnimationProgress > 0) {
+        pcbGroup.children.forEach(child => {
+            if (child.userData.initialPosition && child.userData.explodedOffset) {
+                const initial = child.userData.initialPosition;
+                const offset = child.userData.explodedOffset;
+                const eased = easeInOutCubic(explodedAnimationProgress);
+                
+                child.position.x = initial.x + (offset.x - initial.x) * eased;
+                child.position.y = initial.y + (offset.y - initial.y) * eased;
+                child.position.z = initial.z + (offset.z - initial.z) * eased;
+            }
+        });
+    }
+}
+
+function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+// Raycaster pour interaction PCB
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+let hoveredObject = null;
+
+const tooltip = document.getElementById('tooltip');
+const infoPanel = document.getElementById('info-panel');
+const panelContent = document.getElementById('panel-content');
+const closePanel = document.getElementById('close-panel');
+
+function showTooltip(text, x, y) {
+    tooltip.textContent = text;
+    tooltip.style.left = x + 15 + 'px';
+    tooltip.style.top = y + 15 + 'px';
+    tooltip.classList.add('show');
+}
+
+function hideTooltip() {
+    tooltip.classList.remove('show');
+}
+
+function showComponentInfo(data) {
+    let html = `
+        <h3>${data.name}</h3>
+        <h4>Rôle</h4>
+        <p>${data.role}</p>
+        <h4>Description</h4>
+        <p>${data.description}</p>
+        <h4>Caractéristiques Techniques</h4>
+        <ul>
+    `;
+    data.specs.forEach(spec => {
+        html += `<li>${spec}</li>`;
+    });
+    html += `</ul>`;
+    
+    panelContent.innerHTML = html;
+    infoPanel.classList.add('show');
+}
+
+closePanel.addEventListener('click', () => {
+    infoPanel.classList.remove('show');
+});
+
+// Controls
+let rotation = { x: 0, y: 0 };
+let isDragging = false;
+let previousMouse = { x: 0, y: 0 };
+let autoRotate = true;
+let autoRotateSpeed = 0.004;
+
+container.addEventListener('mousedown', (e) => {
+    isDragging = true;
+    autoRotate = false;
+    previousMouse = { x: e.clientX, y: e.clientY };
+});
+
+container.addEventListener('mousemove', (e) => {
+    if (isDragging) {
+        const deltaX = e.clientX - previousMouse.x;
+        const deltaY = e.clientY - previousMouse.y;
+        rotation.y += deltaX * 0.005;
+        rotation.x += deltaY * 0.005;
+        previousMouse = { x: e.clientX, y: e.clientY };
+        hideTooltip();
+    } else {
+        // Raycasting pour hover
+        const rect = container.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObjects(pcbGroup.children);
+
+        if (hoveredObject && hoveredObject.userData.component) {
+            hoveredObject.material.emissive.setHex(0x000000);
+        }
+
+        if (intersects.length > 0 && pcbGroup.visible) {
+            const object = intersects[0].object;
+            if (object.userData.component) {
+                hoveredObject = object;
+                object.material.emissive.setHex(0x2ECC71);
+                object.material.emissiveIntensity = 0.5;
+                container.style.cursor = 'pointer';
+                showTooltip(object.userData.data.name, e.clientX, e.clientY);
+            }
+        } else {
+            hoveredObject = null;
+            hideTooltip();
+            container.style.cursor = isDragging ? 'grabbing' : 'grab';
+        }
+    }
+});
+
+container.addEventListener('click', () => {
+    if (hoveredObject && hoveredObject.userData.component && !isDragging) {
+        showComponentInfo(hoveredObject.userData.data);
+    }
+});
+
+container.addEventListener('mouseup', () => {
+    isDragging = false;
+});
+
+container.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    camera.position.z += e.deltaY * 0.01;
+    camera.position.z = Math.max(3, Math.min(20, camera.position.z));
+});
+
+// Buttons
+const btnNormal = document.getElementById('btn-normal');
+const btnTransparent = document.getElementById('btn-transparent');
+const btnPCB = document.getElementById('btn-pcb');
+const btnExploded = document.getElementById('btn-exploded');
+const btnCustomize = document.getElementById('btn-customize');
+const btnZoomIn = document.getElementById('btn-zoom-in');
+const btnZoomOut = document.getElementById('btn-zoom-out');
+const btnReset = document.getElementById('btn-reset');
+
+// Customization
+const customizePanel = document.getElementById('customize-panel');
+const closeCustomize = document.getElementById('close-customize');
+const colorOptions = document.querySelectorAll('.color-option');
+
+btnCustomize.addEventListener('click', () => {
+    customizePanel.classList.toggle('show');
+});
+
+closeCustomize.addEventListener('click', () => {
+    customizePanel.classList.remove('show');
+});
+
+colorOptions.forEach(option => {
+    option.addEventListener('click', () => {
+        colorOptions.forEach(o => o.classList.remove('active'));
+        option.classList.add('active');
+        const color = option.getAttribute('data-color');
+        bodyMat.color.setStyle(color);
+    });
+});
+
+let housingOpen = false;
+let housingAnimationStartTime = null;
+const housingAnimationDuration = 1000;
+
+function animateHousingOpen(timestamp) {
+    if (!housingAnimationStartTime) housingAnimationStartTime = timestamp;
+    const elapsed = timestamp - housingAnimationStartTime;
+    const progress = Math.min(elapsed / housingAnimationDuration, 1);
+    const easeProgress = progress < 0.5 ? 4 * progress * progress * progress : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+    
+    if (housingOpen) {
+        body.position.z = easeProgress * 3;
+        bodyMat.opacity = 1 - easeProgress * 0.88;
+    } else {
+        body.position.z = (1 - easeProgress) * 3;
+        bodyMat.opacity = 0.12 + easeProgress * 0.88;
+    }
+    
+    if (progress < 1) {
+        requestAnimationFrame(animateHousingOpen);
+    } else {
+        housingAnimationStartTime = null;
+    }
+}
+
+function setMode(mode) {
+    document.querySelectorAll('.btn').forEach(b => {
+        if (!b.id.includes('zoom') && !b.id.includes('reset') && !b.id.includes('customize')) {
+            b.classList.remove('active');
+        }
+    });
+housingGroup.children.forEach(obj => {
+    if (obj.name === "frontPanel") {
+        obj.visible = (mode === "normal");
+    }
+});
+
+    if (mode === 'normal') {
+        btnNormal.classList.add('active');
+        housingGroup.visible = true;
+        pcbGroup.visible = false;
+        explodedMode = false;
+        housingOpen = false;
+        bodyMat.transparent = false;
+        bodyMat.opacity = 1;
+        body.position.z = 0;
+        bodyMat.needsUpdate = true;
+    } else if (mode === 'transparent') {
+        btnTransparent.classList.add('active');
+        housingGroup.visible = true;
+        pcbGroup.visible = true;
+        explodedMode = false;
+        bodyMat.transparent = true;
+        housingOpen = true;
+        housingAnimationStartTime = null;
+        requestAnimationFrame(animateHousingOpen);
+        bodyMat.needsUpdate = true;
+    } else if (mode === 'pcb') {
+        btnPCB.classList.add('active');
+        housingGroup.visible = false;
+        pcbGroup.visible = true;
+        explodedMode = false;
+    } else if (mode === 'exploded') {
+        btnExploded.classList.add('active');
+        housingGroup.visible = false;
+        pcbGroup.visible = true;
+        explodedMode = true;
+    }
+}
+
+btnNormal.addEventListener('click', () => setMode('normal'));
+btnTransparent.addEventListener('click', () => setMode('transparent'));
+btnPCB.addEventListener('click', () => setMode('pcb'));
+btnExploded.addEventListener('click', () => setMode('exploded'));
+
+btnZoomIn.addEventListener('click', () => {
+    camera.position.z = Math.max(3, camera.position.z * 0.9);
+});
+
+btnZoomOut.addEventListener('click', () => {
+    camera.position.z = Math.min(20, camera.position.z * 1.1);
+});
+
+btnReset.addEventListener('click', () => {
+    camera.position.set(0, 1, 8);
+    camera.lookAt(0, 0, 0);
+    rotation = { x: 0, y: 0 };
+    autoRotate = true;
+    explodedMode = false;
+    explodedAnimationProgress = 0;
+    customizePanel.classList.remove('show');
+    setMode('normal');
+});
+
+// Animation loop
+function animate() {
+    requestAnimationFrame(animate);
+    
+    if (autoRotate && !isDragging) {
+        rotation.y += autoRotateSpeed;
+    }
+    
+    updateExplodedView();
+    
+    housingGroup.rotation.y = rotation.y;
+    housingGroup.rotation.x = rotation.x;
+    pcbGroup.rotation.y = rotation.y;
+    pcbGroup.rotation.x = rotation.x;
+    
+    const time = Date.now() * 0.001;
+    led.material.emissiveIntensity = 1.2 + Math.sin(time * 2) * 0.6;
+    
+    renderer.render(scene, camera);
+}
+
+animate();
+
+// Resize handler
+window.addEventListener('resize', () => {
+    camera.aspect = container.clientWidth / container.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
+});
+
+console.log('EcoVolt 3D Viewer initialized successfully');
+    </script>
+</body>
+</html>
